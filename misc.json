@@ -56,6 +56,18 @@
       "file": "/scripts/dvd.lua"
       },
         {
+        "name": "Bad Apple",
+        "file": "/scripts/badapple.lua"
+        },
+        {
+        "name": "Simon Says",
+        "file": "/scripts/simonsays.lua"
+        },
+        {
+        "name": "Randomizer",
+        "file": "/scripts/randomizer.lua"
+        },
+        {
         "name": "Color Test",
         "file": "/scripts/colortest.lua"
         },

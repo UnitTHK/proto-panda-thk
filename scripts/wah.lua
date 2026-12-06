@@ -4,6 +4,17 @@ local _M = {
 }
 local input = require("input")
 
+local BASE_SPEED = 30
+local START_SPEED = 18
+local MAX_SPEED = 45
+local SPEED_ACCEL = 0.45
+local JUMP_VELOCITY = -40
+local GRAVITY = 70
+local JUMP_DISTANCE = 35
+local MIN_GROUND_RECOVERY = 0.65
+local SPAWN_EXTRA_MIN_MS = 300
+local SPAWN_EXTRA_MAX_MS = 1500
+
 function _M.onSetup()
 	setPanelManaged(false)
 	print("vamo")
@@ -16,6 +27,13 @@ function _M.onSetup()
 
 end
 
+function _M.nextSpawnDelay()
+	local speedScale = _M.speed / BASE_SPEED
+	local jumpDuration = (2 * (-JUMP_VELOCITY) / GRAVITY) / speedScale
+	local extraDelay = math.random(SPAWN_EXTRA_MIN_MS, SPAWN_EXTRA_MAX_MS) / 1000
+	return jumpDuration + MIN_GROUND_RECOVERY + extraDelay
+end
+
 function _M.restart()
 	_M.timer = 1000
 	_M.frame = 1
@@ -24,6 +42,8 @@ function _M.restart()
 	_M.vy = 70
 	_M.grounded = false
 	_M.gameOver = false
+	_M.speed = START_SPEED
+	_M.spawnTimer = _M.nextSpawnDelay()
 	oledClearScreen()
 	oledDisplay()
 
@@ -104,16 +124,14 @@ function _M.onLoop(dt)
 
 
 
-	_M.timer = _M.timer  - dt 
+	local speedScale = _M.speed / BASE_SPEED
+	_M.timer = _M.timer - dt * speedScale
 
 	if (_M.timer < 0) then 
 		_M.timer = 200
 		_M.frame = _M.frame +1
 		if (_M.frame > 4) then 
 			_M.frame = 1
-		end
-		if math.random(0, 1000) <= 100 and #_M.keks <= 1 then 
-			_M.keks[#_M.keks+1] = 63
 		end
 
 		if math.random(0, 1000) <= 500 then 
@@ -125,13 +143,32 @@ function _M.onLoop(dt)
 	end
 	dt = dt/1000;
 
+	_M.speed = math.min(MAX_SPEED, _M.speed + SPEED_ACCEL * dt)
+	speedScale = _M.speed / BASE_SPEED
+
+	_M.spawnTimer = _M.spawnTimer - dt
+	if _M.spawnTimer <= 0 then
+		local minGap = JUMP_DISTANCE + _M.speed * MIN_GROUND_RECOVERY
+		local canSpawn = true
+		for _, kx in ipairs(_M.keks) do
+			if 63 - kx < minGap then
+				canSpawn = false
+				break
+			end
+		end
+		if canSpawn then
+			_M.keks[#_M.keks + 1] = 63
+			_M.spawnTimer = _M.nextSpawnDelay()
+		end
+	end
+
 	if input.readButtonStatus(BUTTON_UP) == BUTTON_JUST_PRESSED and _M.grounded then 
-		_M.vy = -40
+		_M.vy = JUMP_VELOCITY * speedScale
 		toneDuration(1440, 200)
 		_M.grounded = false
 	end
 
-	_M.vy = _M.vy + 70*dt
+	_M.vy = _M.vy + (GRAVITY * speedScale * speedScale) * dt
 
 	_M.y = _M.y + _M.vy*dt;
 	if _M.y >= 32-15 then  
@@ -151,7 +188,7 @@ function _M.onLoop(dt)
 	local stars = _M.stars
 	local rm = -1
 	for i,b in pairs(stars) do 
-		b.x = b.x - ((b.y)*6) * dt
+		b.x = b.x - ((b.y)*6) * speedScale * dt
 		_M.starDraw(math.floor(b.x),b.y)
 		if (b.x <= 0) then 
 			rm = i
@@ -171,20 +208,16 @@ function _M.onLoop(dt)
 			pix = pix+1
 		end
 	end
-	rm = -1
 	local keks = _M.keks
-	for i,b in pairs(keks) do 
-		keks[i] = keks[i] - 30 * dt
-		_M.kektus(math.floor(keks[i]),30)
+	for i = #keks, 1, -1 do
+		keks[i] = keks[i] - _M.speed * dt
+		_M.kektus(math.floor(keks[i]), 30)
 		if keks[i] >= _M.x + 6 and keks[i] <= _M.x + 18 and _M.y + 13 >= 23 then
 			_M.gameOver = true
 		end
-		if (keks[i] <= 0) then 
-			rm = i
+		if keks[i] <= 0 then
+			table.remove(keks, i)
 		end
-	end
-	if rm ~= -1 then 
-		table.remove(keks, rm)
 	end
 
 
