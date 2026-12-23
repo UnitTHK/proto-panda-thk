@@ -4,6 +4,7 @@
 #include "drawing/animation.hpp"
 #include "tools/oledscreen.hpp"
 #include "tools/devices.hpp"
+#include "tools/wififtp.hpp"
 #include <FFat.h>
 
 
@@ -117,6 +118,7 @@ void deleteBulkFile(){
 }
 
 void composeBulkFile(){
+  WifiFtp::Stop();
   g_frameRepo.composeBulkFile();
 }
 

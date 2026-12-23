@@ -16,6 +16,7 @@
  *******************************************************************************/
 
 #include "editmode/ftp/FtpServerKey.h"
+#include "config.hpp"
 
 #ifndef FTP_SERVER_H
 #define FTP_SERVER_H
@@ -50,7 +51,13 @@
 		#define STORAGE_TYPE DEFAULT_STORAGE_TYPE_ESP8266
 	#elif defined(ESP32)
 		#define FTP_SERVER_NETWORK_TYPE DEFAULT_FTP_SERVER_NETWORK_TYPE_ESP32
-		#define STORAGE_TYPE STORAGE_SD_MMC
+		#if PANDA_SD_MODE == 1
+			#define STORAGE_TYPE STORAGE_SD
+		#elif PANDA_SD_MODE == 2
+			#define STORAGE_TYPE STORAGE_SD_MMC
+		#else
+			#define STORAGE_TYPE DEFAULT_STORAGE_TYPE_ESP32
+		#endif
 	#elif defined(ARDUINO_ARCH_STM32)
 		#define FTP_SERVER_NETWORK_TYPE DEFAULT_FTP_SERVER_NETWORK_TYPE_STM32
 		#define STORAGE_TYPE DEFAULT_STORAGE_TYPE_STM32
@@ -495,7 +502,7 @@
 #define FTP_CMD_SIZE FF_MAX_LFN+8 // max size of a command
 #define FTP_CWD_SIZE FF_MAX_LFN+8 // max size of a directory name
 #define FTP_FIL_SIZE FF_MAX_LFN   // max size of a file name
-#define FTP_CRED_SIZE 16          // max size of username and password
+#define FTP_CRED_SIZE 64          // max size of username and password
 #define FTP_NULLIP() IPAddress(0,0,0,0)
 
 enum ftpCmd { FTP_Stop = 0,       //  In this stage, stop any connection
@@ -737,8 +744,8 @@ private:
   char     cmdLine[ FTP_CMD_SIZE ];   // where to store incoming char from client
   char     cwdName[ FTP_CWD_SIZE ];   // name of current directory
   char     rnfrName[ FTP_CWD_SIZE ];  // name of file for RNFR command
-  const char *   user;     // user name
-  const char *   pass;     // password
+  char     user[ FTP_CRED_SIZE ];     // user name
+  char     pass[ FTP_CRED_SIZE ];     // password
   char     command[ 5 ];              // command sent by client
   bool     rnfrCmd;                   // previous command was RNFR
   char *   parameter;                 // point to begin of parameters sent by client

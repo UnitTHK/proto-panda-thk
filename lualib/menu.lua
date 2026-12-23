@@ -81,6 +81,36 @@ function _M.drawPairingBox(title, subtitle)
     drawCenteredText(subtitle, boxX, boxW, subtitleY, 1)
 end
 
+function _M.getWifiFtpLabel()
+    if not getWifiFtpMode then
+        return "WiFi FTP [OFF]"
+    end
+    local mode = getWifiFtpMode()
+    if mode == WIFI_FTP_OFF then
+        return "WiFi FTP [OFF]"
+    end
+
+    local state = getWifiFtpState()
+    local ip = getWifiFtpIp() or ""
+    if mode == WIFI_FTP_WIFI then
+        if state == WIFI_FTP_STATE_READY and ip ~= "" then
+            local label = "FTP ["..ip.."]"
+            return #label <= 20 and label or ("FTP:"..ip)
+        elseif state == WIFI_FTP_STATE_ERROR then
+            return "WiFi FTP [WIFI ERR]"
+        end
+        return "WiFi FTP [WIFI...]"
+    end
+
+    if state == WIFI_FTP_STATE_READY and ip ~= "" then
+        local label = "AP ["..ip.."]"
+        return #label <= 20 and label or ("AP:"..ip)
+    elseif state == WIFI_FTP_STATE_ERROR then
+        return "WiFi FTP [AP ERR]"
+    end
+    return "WiFi FTP [AP...]"
+end
+
 function _M.setup(expressions)
     local overlays = require("overlays")
 
@@ -147,6 +177,12 @@ function _M.setup(expressions)
             drivers.beginPairing()
             _M.manualPairing = true
             _M.enterMainMenu()
+        end)
+    end
+
+    if cycleWifiFtpMode then
+        _M.settings.addElement(_M.getWifiFtpLabel, function()
+            cycleWifiFtpMode()
         end)
     end
 
@@ -224,6 +260,7 @@ function _M.setup(expressions)
     _M.settings.addElement(function() return "System Info" end, _M.enterSystemInfoMenu)
 
     _M.settings.addElement(function() return "Rebuild bulk file" end,  function()
+        if stopWifiFtp then stopWifiFtp() end
         setPanelManaged(false)
         ledsSetBrightness(0)
         setPanelBrightness(0)
@@ -251,6 +288,7 @@ function _M.setup(expressions)
     end)
 
     _M.settings.addElement(function() return "Reset default" end,  function()
+        if stopWifiFtp then stopWifiFtp() end
         dictFormat()
         _M.has_boop = false
         _M.face_selection_style = "GRID"
@@ -378,6 +416,46 @@ function _M.buildSystemInfoLines()
     table.insert(lines, "BLE connected: "..bleCount)
     for _, l in ipairs(bleLines) do
         table.insert(lines, l)
+    end
+
+    if getWifiFtpMode then
+        table.insert(lines, "== NETWORK ==")
+        local mode = getWifiFtpMode()
+        if mode == WIFI_FTP_OFF then
+            table.insert(lines, "WiFi FTP: OFF")
+        else
+            table.insert(lines, "WiFi FTP: "..(mode == WIFI_FTP_WIFI and "WIFI" or "HOTSPOT"))
+            local state = getWifiFtpState()
+            local stateText = "OFF"
+            if state == WIFI_FTP_STATE_READY then
+                stateText = "READY"
+            elseif state == WIFI_FTP_STATE_CONNECTING then
+                stateText = "CONNECTING"
+            elseif state == WIFI_FTP_STATE_ERROR then
+                stateText = "ERROR"
+            end
+            table.insert(lines, "State: "..stateText)
+
+            local err = getWifiFtpError() or ""
+            if err ~= "" then
+                table.insert(lines, "Err: "..err)
+            end
+
+            local ssid = getWifiFtpSsid() or ""
+            if ssid ~= "" then
+                table.insert(lines, "SSID: "..ssid)
+            end
+
+            local ip = getWifiFtpIp() or ""
+            if ip ~= "" then
+                table.insert(lines, "FTP: "..ip..":"..tostring(getWifiFtpPort()))
+            end
+
+            local user = getWifiFtpUser() or ""
+            if user ~= "" then
+                table.insert(lines, "User: "..user)
+            end
+        end
     end
 
     return lines

@@ -59,12 +59,17 @@ FtpServer::FtpServer( uint16_t _cmdPort, uint16_t _pasvPort )
   nbMatch = 0;
   iCL = 0;
 
+  strncpy( user, "anonymous", FTP_CRED_SIZE - 1 );
+  user[ FTP_CRED_SIZE - 1 ] = '\0';
+  strncpy( pass, "anonymous", FTP_CRED_SIZE - 1 );
+  pass[ FTP_CRED_SIZE - 1 ] = '\0';
+
   iniVariables();
 }
 
 void FtpServer::begin( const char * _user, const char * _pass, const char * _welcomeMessage )
 {
-	if ( strcmp( _user, "anonymous" ) != 0) {
+	if ( _user != nullptr && strcmp( _user, "anonymous" ) != 0) {
 		DEBUG_PRINTLN(F("NOT ANONYMOUS"));
 		DEBUG_PRINTLN(_user);
 		this->anonymousConnection = false; // needed to reset after end of anonymnous and begin of not anonymous
@@ -76,15 +81,13 @@ void FtpServer::begin( const char * _user, const char * _pass, const char * _wel
   #endif
 //  localIp = _localIP == FTP_NULLIP() || (uint32_t) _localIP == 0 ? NET_CLASS.localIP() : _localIP ;
   localIp = NET_CLASS.localIP(); //_localIP == FTP_NULLIP() || (uint32_t) _localIP == 0 ? NET_CLASS.localIP() : _localIP ;
-//  strcpy( user, FTP_USER );
-//  strcpy( pass, FTP_PASS );
-  if( strlen( _user ) > 0 && strlen( _user ) < FTP_CRED_SIZE ) {
-    //strcpy( user, _user );
-	  this->user = _user;
+  if( _user != nullptr && strlen( _user ) > 0 ) {
+    strncpy( this->user, _user, FTP_CRED_SIZE - 1 );
+    this->user[ FTP_CRED_SIZE - 1 ] = '\0';
   }
-  if( strlen( _pass ) > 0 && strlen( _pass ) < FTP_CRED_SIZE ) {
-//    strcpy( pass, _pass );
-	  this->pass = _pass;
+  if( _pass != nullptr ) {
+    strncpy( this->pass, _pass, FTP_CRED_SIZE - 1 );
+    this->pass[ FTP_CRED_SIZE - 1 ] = '\0';
   }
 //  strcpy(_welcomeMessage, welcomeMessage);
 
@@ -132,12 +135,14 @@ void FtpServer::setLocalIp(IPAddress localIp)
 }
 void FtpServer::credentials( const char * _user, const char * _pass )
 {
-  if( strlen( _user ) > 0 && strlen( _user ) < FTP_CRED_SIZE )
-//    strcpy( user, _user );
-	  this->user = _user;
-  if( strlen( _pass ) > 0 && strlen( _pass ) < FTP_CRED_SIZE )
-//    strcpy( pass, _pass );
-	  this->pass = _pass;
+  if( _user != nullptr && strlen( _user ) > 0 ) {
+    strncpy( this->user, _user, FTP_CRED_SIZE - 1 );
+    this->user[ FTP_CRED_SIZE - 1 ] = '\0';
+  }
+  if( _pass != nullptr ) {
+    strncpy( this->pass, _pass, FTP_CRED_SIZE - 1 );
+    this->pass[ FTP_CRED_SIZE - 1 ] = '\0';
+  }
 }
 
 void FtpServer::iniVariables()
@@ -464,8 +469,12 @@ bool FtpServer::processCommand()
     char path[ FTP_CWD_SIZE ];
     if( haveParameter() && makeExistsPath( path ))
     {
-      strcpy( cwdName, path );
-      client.print( F("250 Directory changed to ") ); client.print(cwdName); client.println();
+      if( isDir( path )) {
+        strcpy( cwdName, path );
+        client.print( F("250 Directory changed to ") ); client.print(cwdName); client.println();
+      } else {
+        client.println( F("550 Not a directory") );
+      }
     }
   }
   //
@@ -886,13 +895,11 @@ bool FtpServer::processCommand()
     }
     rnfrCmd = false;
   }
-  /*
   //
   //  SYST - System
   //
   else if( CommandIs( "SYST" ))
-    FtpOutCli << F("215 MSDOS") << endl;
-  */
+    client.println( F("215 UNIX Type: L8") );
   
   ///////////////////////////////////////
   //                                   //
@@ -993,24 +1000,23 @@ int FtpServer::dataConnect( bool out150 )
     if( dataConn == FTP_Pasive )
     {
 
-      uint16_t count = 2000; // wait up to a second
+      uint16_t count = 1000; // wait up to a second
       while( ! data.connected() && count -- > 0 )
       {
-		#if (FTP_SERVER_NETWORK_TYPE == NETWORK_WiFiNINA)
-    	  	  data = dataServer.available();
-		#elif (defined(ESP8266) && (FTP_SERVER_NETWORK_TYPE == NETWORK_ESP8266_ASYNC || FTP_SERVER_NETWORK_TYPE == NETWORK_ESP8266 || FTP_SERVER_NETWORK_TYPE == NETWORK_ESP8266_242)) // || defined(ARDUINO_ARCH_RP2040)
-			if( dataServer.hasClient())
-			{
-			  data.stop();
-			  data = dataServer.available();
-			}
+        #if (FTP_SERVER_NETWORK_TYPE == NETWORK_WiFiNINA)
+          data = dataServer.available();
+        #elif (defined(ESP8266) && (FTP_SERVER_NETWORK_TYPE == NETWORK_ESP8266_ASYNC || FTP_SERVER_NETWORK_TYPE == NETWORK_ESP8266 || FTP_SERVER_NETWORK_TYPE == NETWORK_ESP8266_242))
+          if( dataServer.hasClient())
+          {
+            data.stop();
+            data = dataServer.available();
+          }
         #else
-
-			  data = dataServer.available();
-
+          data = dataServer.accept();
         #endif
-        delay( 500 );
-        
+        if( ! data.connected() ) {
+          delay( 1 );
+        }
       }
     }
     else if( dataConn == FTP_Active )
@@ -1065,8 +1071,11 @@ bool FtpServer::openDir( FTP_DIR * pdir )
 	  } else {
 	    dir = STORAGE_MANAGER.open( cwdName );
 	  }
-	  openD = true;
+	  openD = (bool)dir && dir.isDirectory();
 	  if( ! openD ) {
+		if( dir ) {
+			dir.close();
+		}
 		client.print( F("550 Can't open directory ") ); client.println( cwdName );
 	  }
 #elif STORAGE_TYPE == STORAGE_FFAT || (STORAGE_TYPE == STORAGE_LITTLEFS && defined(ESP32))
@@ -2229,6 +2238,13 @@ bool FtpServer::isDir( char * path )
       return false;
     }
   return true;
+#elif STORAGE_TYPE == STORAGE_SD || STORAGE_TYPE == STORAGE_SD_MMC
+  if (strcmp(path, "/") == 0) return true;
+  FTP_FILE f = STORAGE_MANAGER.open( path, FTP_FILE_READ );
+  if (!f) return false;
+  bool res = f.isDirectory();
+  f.close();
+  return res;
 #else
   FTP_FILE file;
   bool res;
@@ -2236,18 +2252,9 @@ bool FtpServer::isDir( char * path )
   if( ! openFile( path, FTP_FILE_READ )) {
     return false;
   }
-#if STORAGE_TYPE == STORAGE_SD || STORAGE_TYPE == STORAGE_SD_MMC
-//  if (strcmp(path, "/") == 0) return true;
-//  res = file.isDirectory();
-//  DEBUG_PRINT(path);
-//  DEBUG_PRINT(" IS DIRECTORY --> ");
-//  DEBUG_PRINTLN(res);
-  return true;
-#else
 //  res = file.isDir();
 //  DEBUG_PRINT("IS DIRECTORY --> " );
 //  DEBUG_PRINTLN(res);
-#endif
   file.close();
   return res;
 #endif

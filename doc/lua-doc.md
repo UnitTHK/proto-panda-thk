@@ -113,6 +113,48 @@ Enables or disables brownout detection.
   - `enable` (bool): `true` to enable, `false` to disable
 - **Returns**: `nil`
 
+#### `setWifiFtpMode(mode)`
+Starts, switches, or stops the normal-mode Wi-Fi FTP server using credentials and FTP settings from `/wifi.json`. Always starts at `WIFI_FTP_OFF` on boot (not persisted).
+- **Parameters**:
+  - `mode` (int): `WIFI_FTP_OFF`, `WIFI_FTP_WIFI`, or `WIFI_FTP_AP`.
+- **Returns**: `bool` (`true` if the transition succeeded, `false` on invalid mode or config/start error).
+
+#### `cycleWifiFtpMode()`
+Cycles the normal-mode Wi-Fi FTP server through `WIFI_FTP_OFF` → `WIFI_FTP_WIFI` → `WIFI_FTP_AP` → `WIFI_FTP_OFF`.
+- **Returns**: `int` (The active mode constant after cycling).
+
+#### `stopWifiFtp()`
+Stops the normal-mode Wi-Fi FTP server and turns off Wi-Fi.
+- **Returns**: `nil`
+
+#### `getWifiFtpMode()`
+Returns the current normal-mode Wi-Fi FTP mode.
+- **Returns**: `int` (`WIFI_FTP_OFF`, `WIFI_FTP_WIFI`, or `WIFI_FTP_AP`).
+
+#### `getWifiFtpState()`
+Returns the current normal-mode Wi-Fi FTP connection state.
+- **Returns**: `int` (`WIFI_FTP_STATE_OFF`, `WIFI_FTP_STATE_CONNECTING`, `WIFI_FTP_STATE_READY`, or `WIFI_FTP_STATE_ERROR`).
+
+#### `getWifiFtpIp()`
+Returns the active IPv4 address string for FTP connections, or `""` when not ready.
+- **Returns**: `string`
+
+#### `getWifiFtpSsid()`
+Returns the configured Wi-Fi or hotspot SSID for the active mode, or `""` when off.
+- **Returns**: `string`
+
+#### `getWifiFtpUser()`
+Returns the configured FTP username for the active mode, or `""` when off.
+- **Returns**: `string`
+
+#### `getWifiFtpPort()`
+Returns the configured FTP port number (defaults to `21`).
+- **Returns**: `int`
+
+#### `getWifiFtpError()`
+Returns the last Wi-Fi FTP error message, or `""` if none.
+- **Returns**: `string`
+
 #### `listFiles(path, recursive)`
 Lists files in directory on the SD card.
 - **Parameters**:
@@ -1452,6 +1494,13 @@ Creates a new keyframe. Parameters depend on the type of operation being animate
 - `BLACK`: OLED color constant (`1`).
 - `WHITE`: OLED color constant (`0`).
 - `MAX_LED_GROUPS`: Number of available LED groups/segments.
+- `WIFI_FTP_OFF`: Normal-mode Wi-Fi FTP disabled (`0`).
+- `WIFI_FTP_WIFI`: Normal-mode Wi-Fi FTP station mode connecting to `wifi_ssid` from `/wifi.json` (`1`).
+- `WIFI_FTP_AP`: Normal-mode Wi-Fi FTP hotspot mode hosting `access_point` from `/wifi.json` (`2`).
+- `WIFI_FTP_STATE_OFF`: Wi-Fi FTP server is stopped (`0`).
+- `WIFI_FTP_STATE_CONNECTING`: Wi-Fi station mode is connecting (`1`).
+- `WIFI_FTP_STATE_READY`: Wi-Fi/AP is ready and the FTP server is listening (`2`).
+- `WIFI_FTP_STATE_ERROR`: Wi-Fi FTP encountered a config or connection error (`3`).
 
 ## Input
 
