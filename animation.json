@@ -215,6 +215,22 @@
       "from"      : 1,
       "to"        : 3,
       "name"      : "frames_noise"
+    },
+    {
+      "pattern"   : "/expressions/snowflake/snowflake%d.png",
+      "flip_left" : false,
+      "flip_right": true,
+      "from"      : 5,
+      "to"        : 10,
+      "name"      : "frames_snowflake"
+    },
+    {
+      "pattern"   : "/expressions/snowflake/snowflake%d transition.png",
+      "flip_left" : false,
+      "flip_right": true,
+      "from"      : 1,
+      "to"        : 4,
+      "name"      : "frames_snowflake_transition"
     }
   ],
   "overlays"   : [
@@ -535,6 +551,29 @@
       "duration": 5,
       "onEnter": "ledsStackCurrentBehavior()  ledsSegmentBehavior(0, BEHAVIOR_NOISE) ledsSegmentBehavior(1, BEHAVIOR_NOISE)",
       "onLeave": "ledsPopBehavior()"
+    },
+    {
+      "name"      : "snowflake_intro",
+      "frames"    : "frames_snowflake_transition",
+      "animation" : "loop",
+      "transition": true,
+      "duration"  : 80
+    },
+    {
+      "name"      : "snowflake_outro",
+      "frames"    : "frames_snowflake_transition",
+      "animation" : "auto_backwards",
+      "transition": true,
+      "duration"  : 80
+    },
+    {
+      "name"     : "snowflake",
+      "frames"   : "frames_snowflake",
+      "animation": "loop",
+      "intro"    : "snowflake_intro",
+      "outro"    : "snowflake_outro",
+      "overlay"  : "mouth",
+      "duration" : 110
     }
   ]
 }

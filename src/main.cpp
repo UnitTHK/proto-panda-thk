@@ -12,6 +12,7 @@
 #include "tools/logger.hpp"
 #include "tools/ir.hpp"
 #include "tools/fft.hpp"
+#include "tools/wififtp.hpp"
 #include "lua/luainterface.hpp"
 
 
@@ -249,6 +250,7 @@ void loop() {
   #ifdef ENABLE_BLE
   g_remoteControls.sendUpdatesToLua();
   #endif
+  WifiFtp::Update();
   #ifdef ENABLE_LUA
   g_lua.CallFunctionT("onLoop", Devices::getDeltaTime());
   #endif

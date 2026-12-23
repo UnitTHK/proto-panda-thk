@@ -8,6 +8,7 @@
 #include "tools/oledscreen.hpp"
 #include "tools/storage.hpp"
 #include "tools/ir.hpp"
+#include "tools/wififtp.hpp"
 #include "drawing/animation.hpp"
 #include "drawing/modelanimation/keyframeplayer.hpp"
 #include "drawing/ledstrip.hpp"
@@ -170,6 +171,7 @@ uint32_t wireGetTimeout() {
 }
 
 void restart() {
+  WifiFtp::Stop();
   esp_restart();
 }
 
@@ -615,6 +617,16 @@ void LuaInterface::RegisterMethods()
   m_lua->FuncRegister("hasValidClock", Clock::IsValid);
   m_lua->FuncRegister("getClockDate", Clock::GetLocalDateString);
   m_lua->FuncRegister("getClockTime", Clock::GetLocalTimeString);
+  m_lua->FuncRegister("setWifiFtpMode", WifiFtp::SetMode);
+  m_lua->FuncRegister("cycleWifiFtpMode", WifiFtp::CycleMode);
+  m_lua->FuncRegister("stopWifiFtp", WifiFtp::Stop);
+  m_lua->FuncRegister("getWifiFtpMode", WifiFtp::GetMode);
+  m_lua->FuncRegister("getWifiFtpState", WifiFtp::GetState);
+  m_lua->FuncRegister("getWifiFtpIp", WifiFtp::GetIP);
+  m_lua->FuncRegister("getWifiFtpSsid", WifiFtp::GetSSID);
+  m_lua->FuncRegister("getWifiFtpUser", WifiFtp::GetFtpUser);
+  m_lua->FuncRegister("getWifiFtpPort", WifiFtp::GetFtpPort);
+  m_lua->FuncRegister("getWifiFtpError", WifiFtp::GetError);
   m_lua->FuncRegister("getInternalGyroscopeZ", Devices::getInternalGyroscopeZ);
   m_lua->FuncRegister("getInternalGyroscopeY", Devices::getInternalGyroscopeY);
   m_lua->FuncRegister("getInternalGyroscopeX", Devices::getInternalGyroscopeX);
@@ -955,6 +967,13 @@ void LuaInterface::RegisterConstants()
 
   m_lua->setConstant("MODEL_FRAME_ID_OFFSET",      (int)MODEL_FRAME_ID_OFFSET);
 
+  m_lua->setConstant("WIFI_FTP_OFF", (int)WIFI_FTP_MODE_OFF);
+  m_lua->setConstant("WIFI_FTP_WIFI", (int)WIFI_FTP_MODE_WIFI);
+  m_lua->setConstant("WIFI_FTP_AP", (int)WIFI_FTP_MODE_AP);
+  m_lua->setConstant("WIFI_FTP_STATE_OFF", (int)WIFI_FTP_STATE_OFF);
+  m_lua->setConstant("WIFI_FTP_STATE_CONNECTING", (int)WIFI_FTP_STATE_CONNECTING);
+  m_lua->setConstant("WIFI_FTP_STATE_READY", (int)WIFI_FTP_STATE_READY);
+  m_lua->setConstant("WIFI_FTP_STATE_ERROR", (int)WIFI_FTP_STATE_ERROR);
  
 }
 

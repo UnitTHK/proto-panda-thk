@@ -73,6 +73,17 @@ function _M.generateUi(title, onEnter, onQuit)
 	        return false
 	    end
 
+	    for i, b in pairs(elements) do
+	        local newName = b.nameFunction()
+	        if newName ~= b.name then
+	            b.name = newName
+	            if i == uiData.selected then
+	                uiData.textScrollingPos = 1
+	                uiData.textScrollingTimer = 1500
+	            end
+	        end
+	    end
+
 	    uiData.textScrollingTimer = uiData.textScrollingTimer - dt
 	    if uiData.textScrollingTimer <= 0 then
 	        uiData.textScrollingTimer = 200

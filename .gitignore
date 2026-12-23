@@ -5,6 +5,7 @@ remote-control/*.emSession
 bin/
 test/*
 !test/test_selfiecom.lua
+!test/test_wifi_ftp_menu.lua
 *.elf
 *.hex
 *.d
